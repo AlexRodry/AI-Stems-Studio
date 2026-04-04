@@ -9,7 +9,9 @@ backend/.pytest_cache/
 backend/.mypy_cache/
 backend/.ruff_cache/
 backend/app/__pycache__/
-data/
+/data/
+!backend/app/data/
+!backend/app/data/**
 models/
 *.pyc
 *.pyo
