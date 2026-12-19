@@ -12,7 +12,7 @@ type UploadConsoleProps = {
   error: string | null;
 };
 
-const ACCEPTED_TYPES = ".m4a,.flac,.mp3,.aif,.wav";
+const ACCEPTED_TYPES = ".m4a,.flac,.mp3,.aif,.aiff,.wav";
 
 export function UploadConsole({
   file,

@@ -192,25 +192,36 @@ class JobManager:
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model = get_model(model_name)
+        model.eval()
         mix, sample_rate = load_wav_tensor(source_path)
         if sample_rate != model.samplerate:
             raise RuntimeError(
                 f"El audio interno tiene {sample_rate} Hz y el modelo espera {model.samplerate} Hz."
             )
 
-        batch = mix.unsqueeze(0)
+        # Demucs normaliza la mezcla antes de inferencia y reescala la salida
+        # al final. Sin este paso, algunos stems pueden degradarse mucho o
+        # quedar casi mudos, especialmente en modelos como htdemucs_6s.
+        reference = mix.mean(0)
+        reference_mean = reference.mean()
+        reference_std = reference.std() + 1e-8
+        normalized_mix = (mix - reference_mean) / reference_std
+        batch = normalized_mix.unsqueeze(0)
         log_lines = [
             f"device={device.type}",
             f"samplerate={sample_rate}",
             f"channels={mix.shape[0]}",
             f"frames={mix.shape[1]}",
             f"model={model_name}",
+            f"normalized_mean={float(reference_mean):.8f}",
+            f"normalized_std={float(reference_std):.8f}",
         ]
 
         with torch.inference_mode():
             estimates = apply_model(model, batch, shifts=1, split=True, overlap=0.25, progress=False, device=device)
 
         stems = estimates[0].detach().cpu()
+        stems = stems * reference_std + reference_mean
         source_names = list(model.sources)
         for index, stem_name in enumerate(source_names):
             stem_path = output_dir / f"{stem_name}.wav"
