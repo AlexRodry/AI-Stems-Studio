@@ -70,3 +70,5 @@ class SystemStatus(BaseModel):
 
     gpu_mode: str = Field(alias="gpuMode")
     active_job: bool = Field(alias="activeJob")
+    gpu_name: str | None = Field(default=None, alias="gpuName")
+    vram_free_mb: int | None = Field(default=None, alias="vramFreeMb")

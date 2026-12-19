@@ -23,7 +23,7 @@ La aplicacion se sirve en:
 - Interfaz web local con React + TypeScript + Vite
 - Backend FastAPI para jobs, artefactos y descargas
 - Separacion con Demucs sobre NVIDIA CUDA
-- Entrada soportada: `.m4a`, `.flac`, `.mp3`, `.aif`, `.wav`
+- Entrada soportada: `.m4a`, `.flac`, `.mp3`, `.aif`, `.aiff`, `.wav`
 - Waveform maestro con seek por click
 - Reproductor multistem sincronizado
 - Descarga individual por stem
@@ -68,6 +68,22 @@ Para parar la app:
 ```bash
 docker compose down
 ```
+
+## Agente de ARO Music (opcional)
+
+Con [ARO Music](https://github.com/AlexRodry/a.ro-music) en un servidor, este PC puede separar lo que se pida desde alli.
+El agente abre la conexion, asi que el PC no expone ningun puerto y lo pedido espera mientras esta apagado.
+
+1. Copia `.env.example` a `.env` y rellena `ARO_MUSIC_URL` y `ARO_MUSIC_AGENT_TOKEN`.
+2. Arranca con el perfil `aro`:
+
+```bash
+docker compose --profile aro up --build -d
+docker compose logs -f aro-agent
+```
+
+El agente usa la API local, sube los WAV mas un `instrumental.wav` (todo menos la voz) y borra aqui el trabajo.
+Si la app local esta ocupada, espera a que termine.
 
 ## Como funciona
 

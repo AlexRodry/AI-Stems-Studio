@@ -18,3 +18,4 @@ models/
 *.pyd
 .DS_Store
 .env
+.codex-runs/

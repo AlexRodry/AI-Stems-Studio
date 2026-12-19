@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: ai-stems-ai-stems
     container_name: ai-stems-local-studio
     ports:
       - "7860:7860"
@@ -18,6 +19,22 @@ services:
     gpus:
       - driver: nvidia
         count: all
+    restart: unless-stopped
+
+  # Opcional: separa en este PC lo que pida ARO Music. `docker compose --profile aro up -d`
+  aro-agent:
+    profiles: [aro]
+    image: ai-stems-ai-stems
+    pull_policy: never
+    container_name: ai-stems-aro-agent
+    command: ["python3", "-m", "app.agent"]
+    environment:
+      ARO_MUSIC_URL: ${ARO_MUSIC_URL:-}
+      ARO_MUSIC_AGENT_TOKEN: ${ARO_MUSIC_AGENT_TOKEN:-}
+      ARO_MUSIC_AGENT_NAME: ${ARO_MUSIC_AGENT_NAME:-iStems}
+      STUDIO_URL: http://ai-stems:7860
+    depends_on:
+      - ai-stems
     restart: unless-stopped
 
 volumes:

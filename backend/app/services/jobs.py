@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 import threading
 import uuid
 import zipfile
@@ -37,6 +38,17 @@ PREFERRED_STEM_ORDER = {
 }
 
 
+def gpu_info() -> tuple[str | None, int | None]:
+    """Nombre y VRAM libre en MB, o nada si no hay GPU NVIDIA a la vista."""
+    command = ["nvidia-smi", "--query-gpu=name,memory.free", "--format=csv,noheader,nounits"]
+    try:
+        line = subprocess.run(command, capture_output=True, text=True, timeout=5, check=True).stdout.splitlines()[0]
+        name, free = line.rsplit(",", 1)
+        return name.strip(), int(free)
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return None, None
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -63,7 +75,10 @@ class JobManager:
         return MODEL_CATALOG
 
     def system_status(self) -> SystemStatus:
-        return SystemStatus(gpuMode="NVIDIA CUDA", activeJob=self.has_active_job())
+        gpu_name, vram_free_mb = gpu_info()
+        return SystemStatus(
+            gpuMode="NVIDIA CUDA", activeJob=self.has_active_job(), gpuName=gpu_name, vramFreeMb=vram_free_mb
+        )
 
     def has_active_job(self) -> bool:
         for manifest_path in self.settings.jobs_dir.glob("*/manifest.json"):
@@ -320,6 +335,11 @@ class JobManager:
                 phase_label=current_phase_label,
                 error=str(exc),
             )
+
+    def delete_job(self, job_id: str) -> None:
+        if self._read_manifest(job_id)["status"] in {"queued", "running"}:
+            raise HTTPException(status_code=409, detail="El trabajo sigue en marcha.")
+        shutil.rmtree(self._job_dir(job_id))
 
     def get_job_summary(self, job_id: str) -> JobSummary:
         manifest = self._read_manifest(job_id)

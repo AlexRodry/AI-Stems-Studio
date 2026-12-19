@@ -47,3 +47,13 @@ def test_system_status(tmp_path: Path) -> None:
     response = client.get("/api/system")
     assert response.status_code == 200
     assert response.json()["gpuMode"] == "NVIDIA CUDA"
+
+
+def test_deletes_only_finished_jobs(tmp_path: Path) -> None:
+    client = make_client(tmp_path)
+    manager = client.app.state.job_manager
+    for job_id, status, expected in (("fin", "completed", 200), ("vivo", "running", 409)):
+        manager._job_dir(job_id).mkdir(parents=True)
+        manager._write_manifest(job_id, {"status": status})
+        assert client.delete(f"/api/jobs/{job_id}").status_code == expected
+    assert not manager._job_dir("fin").exists() and manager._job_dir("vivo").exists()

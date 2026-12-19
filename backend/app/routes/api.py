@@ -38,6 +38,12 @@ def get_job(job_id: str, manager: JobManager = Depends(get_manager)):
     return manager.get_job_summary(job_id).model_dump(by_alias=True)
 
 
+@router.delete("/jobs/{job_id}")
+def delete_job(job_id: str, manager: JobManager = Depends(get_manager)):
+    manager.delete_job(job_id)
+    return {"ok": True}
+
+
 @router.get("/jobs/{job_id}/artifacts")
 def get_artifacts(job_id: str, manager: JobManager = Depends(get_manager)):
     return manager.get_artifacts(job_id).model_dump(by_alias=True)
